@@ -112,6 +112,7 @@ In late afternoon the facades facing the gate really are in shade: they face nor
 | Palms looked frosted | Specular sheen on thin leaflets against the sun | Raise roughness, lower reflections, darken the tint |
 | Soffits looked nearly black | The environment had a very dark ground, so nothing bounced up | Brighten the ground half of the environment |
 | Clubhouse looked too large against photo 1 | The camera was too close | Recalculate the camera distance from the photo |
+| The view suddenly swung round while moving the mouse slowly | Browsers can report one huge false movement while the pointer is locked | Ask for raw mouse input, and drop single jumps far beyond the recent pace |
 | Very slow machines kept full quality | The frame timer ignored frames over 500 ms | Cap the value instead of ignoring it |
 
 ## Performance

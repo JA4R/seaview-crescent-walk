@@ -12,10 +12,13 @@ export class Player {
     const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
     addEventListener('keydown', e => { if (typing(e)) return; this.keys[e.code] = true; if (/^(Arrow|Space)/.test(e.code) && this.active) e.preventDefault(); }); addEventListener('keyup', e => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; });
     const look = (dx, dy, k) => { this.yaw -= dx * k; this.pitch = clamp(this.pitch - dy * k, -1.5, 1.5); };
-    document.addEventListener('mousemove', e => { if (document.pointerLockElement === dom) look(e.movementX, e.movementY, .0021); });
-    let last = null, id = null;   // only the first finger looks, so a second one on the canvas cannot make the view jump
-    dom.addEventListener('pointerdown', e => { if (document.pointerLockElement !== dom && !last) { last = [e.clientX, e.clientY]; id = e.pointerId; dom.setPointerCapture?.(e.pointerId); } });
-    dom.addEventListener('pointermove', e => { if (last && e.pointerId === id && document.pointerLockElement !== dom) { look(e.clientX - last[0], e.clientY - last[1], .0042); last = [e.clientX, e.clientY]; } }); for (const n of ['pointerup', 'pointercancel']) dom.addEventListener(n, e => { if (e.pointerId === id) last = null; });
+    // While the pointer is locked, browsers sometimes report one huge false movement (often followed by its reverse) as they re-centre the hidden cursor.
+    // Drop a jump far beyond the recent pace, unless the next event carries on the same way: then it is a real flick.
+    let pace = 0, odd = null; const glitch = (x, y) => { const n = Math.hypot(x, y); if (n > 120 && n > pace * 6 && !(odd && x * odd[0] + y * odd[1] > 0)) { odd = [x, y]; return true; } odd = null; pace += (n - pace) * .3; return false; };
+    document.addEventListener('mousemove', e => { if (document.pointerLockElement === dom && !glitch(e.movementX, e.movementY)) look(e.movementX, e.movementY, .0021); });
+    let last = null, id = null; document.addEventListener('pointerlockchange', () => { pace = 0; odd = last = null; });   // only the first finger looks, so a second one on the canvas cannot make the view jump
+    dom.addEventListener('pointerdown', e => { if (document.pointerLockElement !== dom && (!last || e.pointerId === id)) { last = [e.clientX, e.clientY]; id = e.pointerId; dom.setPointerCapture?.(e.pointerId); } });
+    dom.addEventListener('pointermove', e => { if (e.pointerId === id && !e.buttons) last = null; if (last && e.pointerId === id && document.pointerLockElement !== dom) { look(e.clientX - last[0], e.clientY - last[1], .0042); last = [e.clientX, e.clientY]; } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) dom.addEventListener(n, e => { if (e.pointerId === id) last = null; });
   }
   /** Touch control: while a finger is on `el`, hold the key codes that `pick(x, y)` returns for its position (0..1 across and down). */
   touch(el, pick) {
