@@ -133,8 +133,8 @@ If you need more speed, try these in order:
 
 ## Change it
 
-- **New viewpoint:** add a line to `VIEWS` in `main.js`: east, north, height, compass bearing, pitch.
-- **New light:** add an entry to `TIMES` in `sky.js`. `az` is the compass bearing and `el` the height of the sun in degrees.
+- **New viewpoint:** add a line to `VIEWS` in `main.js`: English label, Cantonese label (`zh`), then east, north, height, compass bearing, pitch.
+- **New light:** add an entry to `TIMES` in `sky.js`, with `label` and `zh` for the two menu languages. `az` is the compass bearing and `el` the height of the sun in degrees.
 - **Another place:** export a new `.osm` file, change `LAT0`, `LON0` and the way IDs in `osm_to_layout.py`, redraw `data/adjustments.json`, run `npm run layout`, then rewrite `podium.js` and `ground.js`. Sky, materials, textures, planting, pipeline and player carry over unchanged.
 - **Closest route to real photorealism:** replace the generated textures with scanned ones, the leaf cards with scanned plants, and the analytic sky with an HDRI. The code structure stays the same.
 

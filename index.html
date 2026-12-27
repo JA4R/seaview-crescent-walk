@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark;--ink:#f6f3ea;--dim:#cfd3cc;--sea:#1f5a5c;--panel:rgba(16,38,40,.86);--sun:#ffc27a}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#17393b;color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#17393b;color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI","PingFang HK","Microsoft JhengHei","Noto Sans HK","Noto Sans CJK HK",sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button,select{font:inherit;color:inherit;min-height:40px;border:0;border-radius:6px;background:rgba(255,255,255,.10);padding:6px 12px;cursor:pointer;text-align:left}
 button:hover,select:hover{background:rgba(255,255,255,.20)}
@@ -16,16 +16,18 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--sun);outline-o
 button[aria-pressed=true]{background:var(--ink);color:#14302f}
 select option{color:#111;background:#fff}
 kbd{font:600 13px/1 ui-monospace,Menlo,Consolas,monospace;display:inline-block;min-width:1.6em;opacity:.7}
-#panel{position:fixed;left:0;top:0;bottom:0;width:min(340px,100%);background:var(--panel);padding:24px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;transition:transform .35s ease}
+#panel{position:fixed;left:0;top:0;bottom:0;width:min(470px,100%);background:var(--panel);padding:24px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;transition:transform .35s ease}
 .walking #panel{transform:translateX(-102%)}
 h1{font-size:34px;line-height:1.05;font-weight:600;margin:0;text-wrap:balance}
 h2{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--dim)}
 p{margin:0;color:var(--dim)}
 #go{background:var(--sun);color:#2b1a08;font-weight:600;font-size:18px;min-height:52px;text-align:center}
 #go:hover{background:#ffd3a0}#go:disabled{opacity:.5;cursor:default}
-#views,#times{display:flex;flex-wrap:wrap;gap:6px}#views button{flex:1 1 140px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row label{display:block;font-size:14px;color:var(--dim)}.row select{width:100%;margin-top:4px}
-dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;color:var(--dim)}dt{color:var(--ink);font-weight:600}dd{margin:0}
+#views,#times{display:flex;flex-wrap:wrap;gap:6px}#views button{flex:1 1 150px}
+#views button,#times button{display:flex;align-items:center;gap:8px}#views kbd,#views [lang],#times [lang]{flex:none}#views [lang]{margin-left:auto;white-space:nowrap}#times [lang]{white-space:nowrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.row{display:grid;grid-template-columns:3fr 2fr;gap:10px}.row label{display:block;font-size:14px;color:var(--dim)}.row select{width:100%;margin-top:4px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 14px;font-size:14px;color:var(--dim)}dt{color:var(--ink);font-weight:600}dd{margin:0}
 small{font-size:13px;color:var(--dim)}small a{color:inherit}
 #menu{position:fixed;left:14px;top:14px;background:var(--panel);opacity:0;pointer-events:none;transition:opacity .3s}.walking #menu{opacity:1;pointer-events:auto}
 #pad,#side{position:fixed;bottom:22px;display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -34,32 +36,34 @@ small{font-size:13px;color:var(--dim)}small a{color:inherit}
 #pad span{display:grid;place-items:center;border-radius:10px;background:var(--panel);font-weight:600;font-size:20px}
 #pad [data-k=KeyW]{grid-area:1/2}#pad [data-k=KeyA]{grid-area:2/1}#pad [data-k=KeyD]{grid-area:2/3}#pad [data-k=KeyS]{grid-area:3/2}
 #pad[data-held~=KeyW] [data-k=KeyW],#pad[data-held~=KeyA] [data-k=KeyA],#pad[data-held~=KeyS] [data-k=KeyS],#pad[data-held~=KeyD] [data-k=KeyD],#side button[aria-pressed=true],#side [data-held^=Key]{background:var(--ink);color:#14302f}
-#side{right:18px;flex-direction:column;gap:4px}#side button{width:72px;height:55px;border-radius:10px;background:var(--panel);text-align:center;font-weight:600;touch-action:none}
+#side{right:18px;flex-direction:column;gap:4px}#side button{width:84px;height:55px;padding:0;border-radius:10px;background:var(--panel);text-align:center;font-weight:600;touch-action:none}
 #up,#down{display:none}.flying #up,.flying #down{display:block}
 .touch .keys,body:not(.touch) .fingers{display:none}
 #load{position:fixed;inset:0;background:#17393b;display:grid;place-content:center;gap:14px;text-align:center;transition:opacity .6s;padding:24px;z-index:3}#load.gone{opacity:0}
 #track{width:min(320px,70vw);height:4px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden;margin:auto}#bar{height:100%;width:0;background:var(--sun)}
+@media (max-width:480px){#views button{flex-basis:100%}.row{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="3D view of Seaview Crescent" tabindex="0"></canvas>
-<button id="menu">Menu</button>
+<button id="menu">Menu <span lang="zh-HK">選單</span></button>
 <div id="pad" role="group" aria-label="Walk"><span data-k="KeyW">W</span><span data-k="KeyA">A</span><span data-k="KeyS">S</span><span data-k="KeyD">D</span></div>
-<div id="side"><button id="up">Up</button><button id="down">Down</button><button id="run" aria-pressed="false">Run</button></div>
+<div id="side"><button id="up">Up <span lang="zh-HK">升</span></button><button id="down">Down <span lang="zh-HK">降</span></button><button id="run" aria-pressed="false">Run <span lang="zh-HK">跑</span></button></div>
 <aside id="panel">
-  <h1>Seaview Crescent</h1>
-  <p>Tung Chung, Hong Kong. Every surface here is generated by code from a street map and six photos.</p>
-  <button id="go" disabled>Start walking</button>
-  <section><h2>Go to</h2><div id="views"></div></section>
-  <section><h2>Time of day</h2><div id="times"></div></section>
-  <div class="row"><label>Show <select id="mode"></select></label><label>Quality <select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label></div>
-  <button id="fly" aria-pressed="false">Fly mode</button>
-  <dl class="fingers"><dt>W A S D pad</dt><dd>Walk; press a corner to go diagonally</dd><dt>Drag the view</dt><dd>Look</dd><dt>Run</dt><dd>Tap to turn on or off</dd><dt>Up, Down</dt><dd>Shown in fly mode</dd><dt>Menu</dt><dd>Bring this panel back</dd></dl>
-  <dl class="keys"><dt>W A S D</dt><dd>Walk</dd><dt>Mouse</dt><dd>Look, or drag if the pointer is not captured</dd><dt>Shift</dt><dd>Run</dd><dt>F</dt><dd>Fly; E and Q go up and down</dd><dt>T</dt><dd>Next time of day</dd><dt>M</dt><dd>Next render view</dd><dt>Esc</dt><dd>Bring this panel back</dd></dl>
+  <h1>Seaview Crescent <span lang="zh-HK">海堤灣畔</span></h1>
+  <div class="pair"><p>Tung Chung, Hong Kong. Every surface here is generated by code from a street map and six photos.</p><p lang="zh-HK">香港東涌。呢度每個表面都係用程式碼，根據一張街道地圖同六張相整出嚟。</p></div>
+  <button id="go" disabled>Start walking <span lang="zh-HK">開始行</span></button>
+  <section><h2>Go to <span lang="zh-HK">去邊度</span></h2><div id="views"></div></section>
+  <section><h2>Time of day <span lang="zh-HK">時段</span></h2><div id="times"></div></section>
+  <div class="row"><label>Show <span lang="zh-HK">顯示</span> <select id="mode"></select></label><label>Quality <span lang="zh-HK">畫質</span> <select id="quality"><option value="high">High 高</option><option value="medium">Medium 中</option><option value="low">Low 低</option></select></label></div>
+  <button id="fly" aria-pressed="false">Fly mode <span lang="zh-HK">飛行模式</span></button>
+  <dl class="fingers"><dt>W A S D</dt><dd>Walk; press a corner to go diagonally</dd><dd lang="zh-HK">行路；撳角位可以斜行</dd><dt>Drag <span lang="zh-HK">拖曳</span></dt><dd>Look around</dd><dd lang="zh-HK">望四周</dd><dt>Run <span lang="zh-HK">跑</span></dt><dd>Tap to turn on or off</dd><dd lang="zh-HK">撳一下開或者關</dd><dt>Up <span lang="zh-HK">升</span><br>Down <span lang="zh-HK">降</span></dt><dd>Shown in fly mode</dd><dd lang="zh-HK">飛行模式先會出現</dd><dt>Menu <span lang="zh-HK">選單</span></dt><dd>Bring this panel back</dd><dd lang="zh-HK">返回呢個選單</dd></dl>
+  <dl class="keys"><dt>W A S D</dt><dd>Walk</dd><dd lang="zh-HK">行路</dd><dt>Mouse <span lang="zh-HK">滑鼠</span></dt><dd>Look, or drag if the pointer is not captured</dd><dd lang="zh-HK">望四周；滑鼠未鎖定嘅話可以拖曳</dd><dt>Shift</dt><dd>Run</dd><dd lang="zh-HK">跑</dd><dt>F</dt><dd>Fly; E and Q go up and down</dd><dd lang="zh-HK">飛行；E 升，Q 降</dd><dt>T</dt><dd>Next time of day</dd><dd lang="zh-HK">轉時段</dd><dt>M</dt><dd>Next render view</dd><dd lang="zh-HK">轉顯示方式</dd><dt>Esc</dt><dd>Bring this panel back</dd><dd lang="zh-HK">返回呢個選單</dd></dl>
   <small id="fps"></small>
-  <small>An approximation, not a survey. Shop names are invented. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</small>
+  <div class="pair"><small>An approximation, not a survey. Shop names are invented.</small><small lang="zh-HK">只係大約模擬，唔係測量結果。舖名全部都係虛構。</small></div>
+  <small>Map data <span lang="zh-HK">地圖資料</span> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</small>
 </aside>
 <div id="load"><strong>Seaview Crescent</strong><div id="track"><div id="bar"></div></div><span id="stage">Loading Three.js</span></div>
 <script type="module" src="src/main.js"></script>

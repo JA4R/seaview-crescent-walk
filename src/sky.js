@@ -9,9 +9,9 @@ const C = (r, g, b) => new THREE.Color(r, g, b);          // linear HDR values, 
 
 // Sun bearings are real for Hong Kong in mid-June (solved from latitude 22.3 N, declination 23.4 N).
 export const TIMES = {
-  afternoon: { label: 'Late afternoon', az: 287, el: 22, sun: C(1, .77, .50), power: 5.6, zenith: C(.15, .33, .66), horizon: C(.78, .84, .88), glow: C(1.5, .95, .52), cloud: C(1.25, 1.12, 1.0), cover: .50, env: .95, haze: 1.0, exposure: 1.12, lamp: 0 },
-  morning: { label: 'Morning', az: 76, el: 31, sun: C(1, .90, .74), power: 5.6, zenith: C(.13, .33, .72), horizon: C(.72, .84, .95), glow: C(1.1, .95, .75), cloud: C(1.3, 1.28, 1.25), cover: .52, env: .95, haze: .8, exposure: 1.0, lamp: 0 },
-  dusk: { label: 'Dusk', az: 293, el: 4, sun: C(1, .48, .26), power: .9, zenith: C(.10, .20, .38), horizon: C(.62, .50, .52), glow: C(1.25, .55, .30), cloud: C(.55, .42, .45), cover: .42, env: 1.0, haze: 1.1, exposure: 1.7, lamp: 1 },
+  afternoon: { label: 'Late afternoon', zh: '下晝', az: 287, el: 22, sun: C(1, .77, .50), power: 5.6, zenith: C(.15, .33, .66), horizon: C(.78, .84, .88), glow: C(1.5, .95, .52), cloud: C(1.25, 1.12, 1.0), cover: .50, env: .95, haze: 1.0, exposure: 1.12, lamp: 0 },
+  morning: { label: 'Morning', zh: '朝早', az: 76, el: 31, sun: C(1, .90, .74), power: 5.6, zenith: C(.13, .33, .72), horizon: C(.72, .84, .95), glow: C(1.1, .95, .75), cloud: C(1.3, 1.28, 1.25), cover: .52, env: .95, haze: .8, exposure: 1.0, lamp: 0 },
+  dusk: { label: 'Dusk', zh: '黃昏', az: 293, el: 4, sun: C(1, .48, .26), power: .9, zenith: C(.10, .20, .38), horizon: C(.62, .50, .52), glow: C(1.25, .55, .30), cloud: C(.55, .42, .45), cover: .42, env: 1.0, haze: 1.1, exposure: 1.7, lamp: 1 },
 };
 export const U = {   // uniforms shared by reference everywhere
   uTime: { value: 0 }, uSun: { value: dir(287, 22) }, uSunCol: { value: C(1, 1, 1) }, uZen: { value: C(0, 0, 0) }, uHor: { value: C(0, 0, 0) }, uGlow: { value: C(0, 0, 0) },

@@ -15,13 +15,13 @@ import { Player } from './player.js';
 const $ = id => document.getElementById(id), TEST = window.__TEST;                 // __TEST is set by tools/shoot.mjs only
 // east, north, height (null = eye level), compass bearing, pitch, vertical field of view
 export const VIEWS = {
-  avenue: { label: 'Palm avenue', at: [67, 97, null, 249, 20], fov: 62 },
-  gate: { label: 'Main gate', at: [98, -46, null, 294, 5], fov: 48 },
-  drive: { label: 'Driveway', at: [81, -31.5, null, 285, 17], fov: 66 },
-  court: { label: 'Under the towers', at: [-3, 14.6, null, 294, 15], fov: 66 },
-  sea: { label: 'Waterfront', at: [-20, 174, null, 330, 1], fov: 58 },
-  high: { label: 'Flat, 12th floor', at: [-20, 8, 47, 32, -13], fov: 66, fly: true },
-  aerial: { label: 'Aerial', at: [150, 175, 95, 232, -14], fov: 55, fly: true },
+  avenue: { label: 'Palm avenue', zh: '棕櫚大道', at: [67, 97, null, 249, 20], fov: 62 },
+  gate: { label: 'Main gate', zh: '正門', at: [98, -46, null, 294, 5], fov: 48 },
+  drive: { label: 'Driveway', zh: '車道', at: [81, -31.5, null, 285, 17], fov: 66 },
+  court: { label: 'Under the towers', zh: '大廈樓下', at: [-3, 14.6, null, 294, 15], fov: 66 },
+  sea: { label: 'Waterfront', zh: '海濱', at: [-20, 174, null, 330, 1], fov: 58 },
+  high: { label: 'Flat, 12th floor', zh: '12樓單位', at: [-20, 8, 47, 32, -13], fov: 66, fly: true },
+  aerial: { label: 'Aerial', zh: '高空俯瞰', at: [150, 175, 95, 232, -14], fov: 55, fly: true },
 };
 const QUALITY = { high: { samples: 4, shadow: 4096, ao: true, bloom: true, dpr: 1.5, density: 1 }, medium: { samples: 4, shadow: 2048, ao: true, bloom: true, dpr: 1, density: 1 }, low: { samples: 0, shadow: 1024, ao: false, bloom: false, dpr: .75, density: 1 } };
 
@@ -51,14 +51,15 @@ async function start() {
   const setView = id => { const v = VIEWS[id]; fov = v.fov; player.place(...v.at, !!v.fly); layout(); showFly(); };
   const showFly = () => { $('fly').setAttribute('aria-pressed', player.fly); document.body.classList.toggle('flying', player.fly); };
   const toggleFly = () => { player.fly = !player.fly; if (!player.fly) { player.pos.y = player.eye; player.collide(); } showFly(); };
-  const MODES = ['Final image', 'Clay', 'Ambient occlusion', 'Depth', 'Wireframe']; const setMode = m => { pipe.mode = m; $('mode').value = m; };
+  const MODES = ['Final image 最終畫面', 'Clay 素模', 'Ambient occlusion 環境光遮蔽', 'Depth 深度', 'Wireframe 線框']; const setMode = m => { pipe.mode = m; $('mode').value = m; };
   const frame = () => { U.uTime.value = clock; player.sync(); csm.update();
     if (TIMES[time].lamp) { const c = camera.position; lamps.map(p => [(p[0] - c.x) ** 2 + (p[2] - c.z) ** 2, p]).sort((a, b) => a[0] - b[0]).slice(0, points.length).forEach(([, p], i) => { points[i].position.set(...p); points[i].intensity = 55; }); }
     renderer.info.reset(); pipe.render(); };
   let clock = 3, last = 0, avg = 16, since = 0;
   setTime('afternoon'); setQuality(q); setView('gate');
   // ---- interface ----
-  $('views').innerHTML = Object.entries(VIEWS).map(([id, v], i) => `<button data-view="${id}"><kbd>${i + 1}</kbd>${v.label}</button>`).join(''); $('times').innerHTML = Object.entries(TIMES).map(([id, t]) => `<button data-time="${id}" aria-pressed="${id === time}">${t.label}</button>`).join(''); $('mode').innerHTML = MODES.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+  const both = v => `<span>${v.label}</span><span lang="zh-HK">${v.zh}</span>`;   // every menu label is English and Cantonese side by side
+  $('views').innerHTML = Object.entries(VIEWS).map(([id, v], i) => `<button data-view="${id}"><kbd>${i + 1}</kbd>${both(v)}</button>`).join(''); $('times').innerHTML = Object.entries(TIMES).map(([id, t]) => `<button data-time="${id}" aria-pressed="${id === time}">${both(t)}</button>`).join(''); $('mode').innerHTML = MODES.map((m, i) => `<option value="${i}">${m}</option>`).join('');
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.view) setView(b.dataset.view); if (b.dataset.time) setTime(b.dataset.time); b.blur(); });
   $('mode').onchange = e => { setMode(+e.target.value); e.target.blur(); }; $('quality').onchange = e => { setQuality(e.target.value); e.target.blur(); }; $('fly').onclick = toggleFly;
   // On-screen controls follow the last pointer used, so a laptop with a touch screen gets whichever suits
@@ -75,6 +76,6 @@ async function start() {
   // Dynamic resolution: if the GPU cannot hold ~45 fps, lower the internal resolution before anything else
   renderer.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000 || .016), raw = t - last; last = t; clock += dt; avg += (Math.min(raw, 400) - avg) * (raw > 200 ? .25 : .05);   // capped, so returning to a hidden tab does not look like a slow GPU
     since += dt; player.update(dt); frame();
-    if (since > 1.5) { const s = pipe.scale; let n = s; if (avg > 24 && s > .55) n = Math.max(.55, s - .12); else if (avg > 34 && s <= .55 && q !== 'low') { setQuality(q === 'high' ? 'medium' : 'low'); avg = 16; since = 0; return; } else if (avg < 14 && s < 1) n = Math.min(1, s + .06); if (n !== s) { pipe.scale = n; layout(); } since = 0; $('fps').textContent = `${Math.round(1000 / avg)} fps, ${Math.round(pipe.scale * 100)}% resolution`; } });
+    if (since > 1.5) { const s = pipe.scale; let n = s; if (avg > 24 && s > .55) n = Math.max(.55, s - .12); else if (avg > 34 && s <= .55 && q !== 'low') { setQuality(q === 'high' ? 'medium' : 'low'); avg = 16; since = 0; return; } else if (avg < 14 && s < 1) n = Math.min(1, s + .06); if (n !== s) { pipe.scale = n; layout(); } since = 0; $('fps').textContent = `${Math.round(1000 / avg)} fps 每秒格數, ${Math.round(pipe.scale * 100)}% resolution 解像度`; } });
 }
 start().catch(e => { console.error(e); const s = document.getElementById('stage'); if (s) s.textContent = 'Could not start: ' + e.message; window.__error = String(e.stack || e); });
