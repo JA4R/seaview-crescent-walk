@@ -1,0 +1,16 @@
+{
+  "name": "seaview-crescent-walk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "layout": "python3 tools/osm_to_layout.py data/map.osm data/adjustments.json src/layout.js",
+    "shoot": "node tools/shoot.mjs renders avenue:afternoon gate:morning"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "three": "0.187.0"
+  },
+  "license": "SEE LICENSE IN README.md"
+}

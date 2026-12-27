@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+.DS_Store
+
+# Reference photos belong to the agencies that took them. Keep them out of the repository.
+reference/
+photos/
