@@ -27,7 +27,7 @@ function panel(scene, mat, a, b, y0, y1, out = .03) {
 }
 
 export function buildPodium(scene, M, colliders) {
-  const k = new Kit(), P = RING, n = P.length, body = inset(P, [7, 3, 7, 0, 0, 0, 0, 0, 0, 3, 3.4]), E = i => edge(P[i], P[(i + 1) % n]);
+  const shops = [], k = new Kit(), P = RING, n = P.length, body = inset(P, [7, 3, 7, 0, 0, 0, 0, 0, 0, 3, 3.4]), E = i => edge(P[i], P[(i + 1) % n]);
   const on = (i, s, o = 0, src = P) => { const a = src[i], e = edge(a, src[(i + 1) % n]); return [a[0] + e.d[0] * s + e.o[0] * o, a[1] + e.d[1] * s + e.o[1] * o]; };
   const Lb = i => edge(body[i], body[(i + 1) % n]).L;
   // --- main volume and deck
@@ -50,7 +50,7 @@ export function buildPodium(scene, M, colliders) {
   for (const i of [6, 7]) { const e = E(i); k.pebble.wall(on(i, 0, .25), on(i, e.L, .25), 4.0, 12.2, 0xffffff); k.concrete.box(...on(i, e.L / 2, .1), 12.2, e.L + .5, .6, .3, e.ang, 0xb7b0a2);
     for (const s of [0, e.L]) k.pebble.box(...on(i, s, 0), 4, .5, .5, 8.2, e.ang, 0xffffff); k.concrete.box(...on(i, e.L / 2, .8), 3.55, e.L + 1, 2.1, .3, e.ang, WHITE);
     const N = Math.round(e.L / 8), w = e.L / N;
-    for (let b = 0; b < N; b++, sh++) { const s = b * w; panel(scene, M.mural(shopWin(40 + sh)), on(i, s + .5), on(i, s + w - .5), .25, 2.75, .06); panel(scene, M.sign(sign(...rows[sh % rows.length])), on(i, s + .5), on(i, s + w - .5), 2.75, 3.5, .3);
+    for (let b = 0; b < N; b++, sh++) { const s = b * w; panel(scene, M.mural(shopWin(40 + sh)), on(i, s + .5), on(i, s + w - .5), .25, 2.75, .06); shops.push([on(i, s + .5), on(i, s + w - .5)]); panel(scene, M.shopSign(sign(...rows[sh % rows.length])), on(i, s + .5), on(i, s + w - .5), 2.75, 3.5, .3);
       k.dark.box(...on(i, s + w / 2, .05), 2.72, w - 1, .5, .06, e.ang, 0x222222); for (let x = 0; x <= 4; x++) k.metal.box(...on(i, s + .5 + (w - 1) * x / 4, .08), .2, .07, .08, 2.55, e.ang, 0x6d6f70); k.panel.box(...on(i, s, .1), 0, .8, .5, 3.6, e.ang, TILE); } }
   k.concrete.flat([on(7, 0, 0), on(7, E(7).L, 0), [35, 52], [70, 57]], 12.2, WHITE);
   // --- north side: balcony slab, glazed first floor, shops with blue signs (photo 1, centre)
@@ -68,7 +68,7 @@ export function buildPodium(scene, M, colliders) {
     for (const [y, o] of [[8.9, .1], [8.2, .12], [7.4, .1]]) for (let s = .8; s < ge.L - 5; s += 6.2) k.glow.wall([a[0] + ge.d[0] * s + ge.o[0] * o, a[1] + ge.d[1] * s + ge.o[1] * o], [a[0] + ge.d[0] * (s + 5) + ge.o[0] * o, a[1] + ge.d[1] * (s + 5) + ge.o[1] * o], y, y + .10, 0xffcf85);
     // shop fronts under the balcony
     const N = i === 10 ? 7 : 2, w = Math.min(L, far) / N; for (let b2 = 0; b2 < N; b2++) { const s0 = b2 * w + .25, s1 = (b2 + 1) * w - .25; if (s1 > L) break;
-      const blue = i === 9 || b2 < 2; panel(scene, M.mural(blue ? mural(70 + b2 + i) : shopWin(90 + b2)), on(i, s0, 0, body), on(i, s1, 0, body), .2, 2.7, .10); panel(scene, M.sign(blue ? sign('海濱學習中心', 'LEARNING CENTRE') : sign('CLUBHOUSE', 'Residents only', '#d9d2c2', '#4a4438')), on(i, s0, 0, body), on(i, s1, 0, body), 2.7, 3.7, .35);
+      const blue = i === 9 || b2 < 2; panel(scene, M.mural(blue ? mural(70 + b2 + i) : shopWin(90 + b2)), on(i, s0, 0, body), on(i, s1, 0, body), .2, 2.7, .10); shops.push([on(i, s0, 0, body), on(i, s1, 0, body)]); panel(scene, M.shopSign(blue ? sign('海濱學習中心', 'LEARNING CENTRE') : sign('CLUBHOUSE', 'Residents only', '#d9d2c2', '#4a4438')), on(i, s0, 0, body), on(i, s1, 0, body), 2.7, 3.7, .35);
       for (let x = 0; x <= 3; x++) k.metal.box(...on(i, lerp(s0, s1, x / 3), .14, body), .1, .06, .06, 2.6, e.ang, 0xb9bdbb); k.dark.box(...on(i, (s0 + s1) / 2, .2, body), 2.68, s1 - s0, .4, .06, e.ang, 0x1d5f96); }
   }
   // folded roof: white plate rising to a point over the corner, with light slots in the soffit
@@ -87,5 +87,5 @@ export function buildPodium(scene, M, colliders) {
   for (const o of [-8, 8]) { const c = [tc[0] + bx[0] * o, tc[1] + bx[1] * o]; k.asphalt.box(...c, DECK + .1, 10.97, 23.77, .02, ta, 0xffc4a8); for (const s of [-5.48, -4.1, 4.1, 5.48]) k.line.box(c[0] + bx[0] * s, c[1] + bx[1] * s, DECK + .12, .06, 23.77, .01, ta, 0xffffff); for (const s of [-11.88, -6.4, 0, 6.4, 11.88]) k.line.box(c[0] + ax[0] * s, c[1] + ax[1] * s, DECK + .12, 10.97, .06, .01, ta, 0xffffff); k.rail.box(...c, DECK + .1, 12, .03, 1, ta, 0x335544); }
   const F = [[-16, -16.5], [16, -16.5], [16, 16.5], [-16, 16.5]].map(([a, b]) => [tc[0] + bx[0] * a + ax[0] * b, tc[1] + bx[1] * a + ax[1] * b]); F.forEach((a, i) => { const b = F[(i + 1) % 4], e = edge(a, b); k.rail.wall(a, b, DECK + 1, DECK + 4.4, 0x2f6a50); for (let s = 0; s < e.L; s += 3.2) k.metal.box(a[0] + e.d[0] * s, a[1] + e.d[1] * s, DECK, .08, .08, 4.5, e.ang, 0x2f5a46); k.metal.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, DECK + 4.4, e.L, .07, .07, e.ang, 0x2f5a46); });
   k.addTo(scene, M, { glass: { cast: false }, rail: { cast: false }, glow: { cast: false }, line: { cast: false }, pool: { cast: false } });
-  return { planters: body, on };
+  return { planters: body, on, shops };
 }

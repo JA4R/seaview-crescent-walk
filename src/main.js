@@ -11,6 +11,7 @@ import { buildVegetation } from './vegetation.js';
 import { buildBackdrop } from './backdrop.js';
 import { Pipeline } from './pipeline.js';
 import { Player } from './player.js';
+import { bakePools, nearLamps, farLights } from './evening.js';
 
 const $ = id => document.getElementById(id), TEST = window.__TEST;                 // __TEST is set by tools/shoot.mjs only
 // east, north, height (null = eye level), compass bearing, pitch, vertical field of view
@@ -36,10 +37,10 @@ async function start() {
   csm.lights.forEach((l, i) => { l.shadow.bias = [-.00012, -.0003, -.0008][i]; l.shadow.normalBias = [.02, .06, .20][i]; l.shadow.radius = [2.2, 1.6, 1.2][i]; });
   const M = await makeMaterials(csm, step), colliders = [], proxy = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   await step(1, 'Raising the towers'); const towers = buildTowers(scene, M, colliders, proxy);
-  await step(1, 'Building the clubhouse'); buildPodium(scene, M, colliders);
+  await step(1, 'Building the clubhouse'); const { shops } = buildPodium(scene, M, colliders);
   await step(1, 'Laying roads and paving'); const { site, lamps } = buildGround(scene, M, colliders);
   await step(1, 'Planting'); const plants = buildVegetation(scene, M, site, colliders, QUALITY[q].density);
-  await step(1, 'Filling in the horizon'); buildBackdrop(scene, M); scene.add(makeSky(false));
+  await step(1, 'Filling in the horizon'); buildBackdrop(scene, M); scene.add(makeSky(false)); bakePools(lamps, shops); const farLamps = farLights(scene);
   await step(1, 'First light');
   // image-based lighting: the sky is rendered to a cube and prefiltered for every roughness
   const envScene = new THREE.Scene(); envScene.add(makeSky(true)); const pm = new THREE.PMREMGenerator(renderer); let env;
@@ -53,7 +54,8 @@ async function start() {
   const toggleFly = () => { player.fly = !player.fly; if (!player.fly) { player.pos.y = player.eye; player.collide(); } showFly(); };
   const MODES = ['Final image 最終畫面', 'Clay 素模', 'Ambient occlusion 環境光遮蔽', 'Depth 深度', 'Wireframe 線框']; const setMode = m => { pipe.mode = m; $('mode').value = m; };
   const frame = () => { U.uTime.value = clock; player.sync(); csm.update();
-    if (TIMES[time].lamp) { const c = camera.position; lamps.map(p => [(p[0] - c.x) ** 2 + (p[2] - c.z) ** 2, p]).sort((a, b) => a[0] - b[0]).slice(0, points.length).forEach(([, p], i) => { points[i].position.set(...p); points[i].intensity = 55; }); }
+    farLamps.visible = !!TIMES[time].night && pipe.mode === 0;
+    if (TIMES[time].night) nearLamps(lamps, camera.position, points); else if (TIMES[time].lamp) { const c = camera.position; lamps.map(p => [(p[0] - c.x) ** 2 + (p[2] - c.z) ** 2, p]).sort((a, b) => a[0] - b[0]).slice(0, points.length).forEach(([, p], i) => { points[i].position.set(...p); points[i].intensity = 55; }); }
     renderer.info.reset(); pipe.render(); };
   let clock = 3, last = 0, avg = 16, since = 0;
   setTime('afternoon'); setQuality(q); setView('gate');

@@ -39,9 +39,10 @@ export class Pipeline {
         if(d<.9999999){ float lum=dot(c,vec3(.3,.6,.1)); c*=mix(ao,1.,smoothstep(.5,2.2,lum)*.6);      // occlusion mostly hides ambient light, so spare sunlit pixels
           float D=length(P),y0=uCamP.y,y1=y0+dir.y*D,H=420.,k=abs(y1-y0)<1.?exp(-y0/H):H/(y1-y0)*(exp(-y0/H)-exp(-y1/H));  // exponential haze, integrated along the ray
           float f=1.-exp(-D*k*.000185*uHaze);vec3 hz=air(normalize(vec3(dir.x,max(dir.y,.03),dir.z)));c=mix(c,hz,f); }
-        if(uBloom>.5)c+=texture2D(tBloom,vUv).rgb*.055;
+        if(uBloom>.5)c+=texture2D(tBloom,vUv).rgb*mix(.055,.095,uNight);
         c*=uExp;vec2 q=vUv-.5;c*=1.-dot(q,q)*.42;c=aces(c*1.35);
         float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=mix(c,c*c*(3.-2.*c),.16);c=mix(c,c*vec3(1.03,1.,.955),smoothstep(.25,.9,l));   // slight warmth in the highlights
+        if(uNight>.5)c=mix(c,l*vec3(.74,.92,1.42),(1.-smoothstep(.0,.16,l))*.5);                                                                    // eyes lose colour in the dark, blue last
         c=srgb(clamp(c,0.,1.));c+=(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.014;gl_FragColor=vec4(c,1.); }`,
       { ...U, ...cam, tScene: { value: null }, tAO: { value: null }, tBloom: { value: null }, uCamW: { value: camera.matrixWorld }, uCamP: { value: camera.position }, uExp: { value: 1 }, uMode: { value: 0 }, uBloom: { value: 1 }, uAO: { value: 1 } });
     this.clay = new THREE.MeshStandardMaterial({ color: 0xb8b4ac, roughness: .9, side: THREE.DoubleSide }); this.wire = new THREE.MeshBasicMaterial({ color: 0x9fe8d8, wireframe: true });

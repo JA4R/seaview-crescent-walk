@@ -21,7 +21,7 @@ Opening `index.html` directly from disk will not work, because browsers block ES
 | Shift | Run |
 | F, then E / Q | Fly, up / down |
 | 1 to 7 | Jump to a viewpoint |
-| T | Late afternoon, morning, dusk |
+| T | Late afternoon, morning, dusk, evening |
 | M | Final image, clay, ambient occlusion, depth, wireframe |
 | Esc | Bring the panel back |
 
@@ -53,7 +53,7 @@ On a touch screen, an on-screen W A S D pad appears once you start walking. Pres
 | Seafront line, covered walk, seafront road | Judged from photos 3 and 4; outside the OSM extract | Rough |
 | Other towers, airport, hills | Judged from photos 3 to 5 | Backdrop only |
 | Shop names and shop interiors | **Invented** | Deliberately not the real tenants |
-| Sun direction | Calculated for mid-June at 22.3° N | Real bearings for the first two times; dusk is approximate |
+| Sun direction | Calculated for mid-June at 22.3° N | Real bearings for the first two times; dusk is approximate. The evening moon is placed for composition |
 
 In late afternoon the facades facing the gate really are in shade: they face north-east. Use **Morning** at the gate to see them lit.
 
@@ -63,12 +63,13 @@ In late afternoon the facades facing the gate really are in shade: they face nor
 |---|---|
 | `src/util.js` | Seeded randomness, polygon insetting, polyline offsetting, and `Batch`, which merges thousands of boxes into one draw call |
 | `src/textures.js` | PBR textures from noise: colour, height and roughness together, with the normal map derived from height |
-| `src/sky.js` | One analytic sky function shared by the dome, sea, haze and environment light; also the sea shader and the three light presets |
+| `src/sky.js` | One analytic sky function shared by the dome, sea, haze and environment light; also the sea shader and the four light presets |
 | `src/materials.js` | Patching `MeshStandardMaterial` with `onBeforeCompile` for grime, per-window variation, wind and leaf translucency |
 | `src/towers.js` | Footprint to facade: classify each wall, model one storey, instance it up the building |
 | `src/podium.js` | Clubhouse, folded roof, shop fronts, brick lattice, pool deck |
 | `src/ground.js` | Roads, paving, kerbs, gate, signs, lamps, walkways, waterfront |
 | `src/vegetation.js` | Palms with real leaflets, trees from leaf cards, hedges, grass |
+| `src/evening.js` | Night lighting: every lamp and shop front baked into one light map, sharing five real lights, airport lights |
 | `src/backdrop.js` | Sea plane, neighbouring estates, airport, hills |
 | `src/pipeline.js` | Post-processing written by hand: occlusion, bloom, haze, tone mapping |
 | `src/player.js` | Pointer lock, touch pad, movement, spatial grid, collision |
@@ -94,6 +95,8 @@ In late afternoon the facades facing the gate really are in shade: they face nor
 **Let light through leaves.** The foliage material adds a term for sun arriving from behind. It uses the already-shadowed light colour, so leaves in shade do not glow.
 
 **Hide repetition with large-scale noise.** Paving tiles repeat every 1.6 m. A slow world-space noise over the top breaks the grid at a distance.
+
+**Bake the lamps you cannot afford.** Only five lamps can be real lights. In the evening every lamp is also drawn into a small map of the ground, using the same falloff, and the shader subtracts whatever the real five already add. All the pools stay lit, and none of them pops as you walk.
 
 **Work in HDR, tone map last.** The scene renders to a half-float target. Occlusion, bloom and distance haze are applied in linear light, and the ACES curve comes at the very end.
 
@@ -134,7 +137,7 @@ If you need more speed, try these in order:
 ## Change it
 
 - **New viewpoint:** add a line to `VIEWS` in `main.js`: English label, Cantonese label (`zh`), then east, north, height, compass bearing, pitch.
-- **New light:** add an entry to `TIMES` in `sky.js`, with `label` and `zh` for the two menu languages. `az` is the compass bearing and `el` the height of the sun in degrees.
+- **New light:** add an entry to `TIMES` in `sky.js`, with `label` and `zh` for the two menu languages. `az` is the compass bearing and `el` the height of the sun in degrees. `lamp: 1` turns the lamps on; `night: 1` makes the light a moon and adds stars, light pools and lit shops.
 - **Another place:** export a new `.osm` file, change `LAT0`, `LON0` and the way IDs in `osm_to_layout.py`, redraw `data/adjustments.json`, run `npm run layout`, then rewrite `podium.js` and `ground.js`. Sky, materials, textures, planting, pipeline and player carry over unchanged.
 - **Closest route to real photorealism:** replace the generated textures with scanned ones, the leaf cards with scanned plants, and the analytic sky with an HDRI. The code structure stays the same.
 
