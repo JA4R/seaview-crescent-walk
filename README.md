@@ -25,6 +25,8 @@ Opening `index.html` directly from disk will not work, because browsers block ES
 | M | Final image, clay, ambient occlusion, depth, wireframe |
 | Esc | Bring the panel back |
 
+On a touch screen, an on-screen W A S D pad appears once you start walking. Press a corner of the pad to go diagonally, drag anywhere else to look, and tap **Run** to switch running on or off. **Up** and **Down** appear in fly mode.
+
 **Start with M.** Clay shows what is geometry and what is only texture. Wireframe shows where the triangles go. The occlusion view shows a pass you would otherwise only notice if it were missing.
 
 ## The workflow
@@ -69,7 +71,7 @@ In late afternoon the facades facing the gate really are in shade: they face nor
 | `src/vegetation.js` | Palms with real leaflets, trees from leaf cards, hedges, grass |
 | `src/backdrop.js` | Sea plane, neighbouring estates, airport, hills |
 | `src/pipeline.js` | Post-processing written by hand: occlusion, bloom, haze, tone mapping |
-| `src/player.js` | Pointer lock, movement, spatial grid, collision |
+| `src/player.js` | Pointer lock, touch pad, movement, spatial grid, collision |
 | `src/main.js` | Load order, cascaded shadows, viewpoints, quality settings, frame loop |
 | `tools/osm_to_layout.py` | Map to metres |
 | `tools/shoot.mjs` | Headless screenshots for checking |
@@ -128,7 +130,6 @@ If you need more speed, try these in order:
 - The ground is flat. You cannot climb to the podium deck or the elevated walkways, except by flying.
 - There are no people, vehicles or sound.
 - The sea reflects the sky but not the buildings.
-- Touch screens can look around and use viewpoints, but cannot walk.
 
 ## Change it
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// First-person controls: pointer lock with a drag fallback, WASD, sprint, fly mode, and circle-vs-shape collision.
+// First-person controls: pointer lock with a drag fallback, WASD (keyboard or on-screen pad), sprint, fly mode, and circle-vs-shape collision.
 import * as THREE from 'three';
 import { inside, edge, clamp } from './util.js';
 
 export class Player {
   constructor(camera, dom, colliders) {
-    Object.assign(this, { camera, dom, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, eye: 1.68, fly: false, keys: {}, walked: 0 }); this.grid = new Map();
+    Object.assign(this, { camera, dom, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, eye: 1.68, fly: false, run: false, keys: {}, walked: 0 }); this.grid = new Map();
     // Uniform 6 m hash grid so each step tests a handful of shapes rather than all of them
     for (const c of colliders) { const b = c.c ? [c.c[0] - c.r, c.c[1] - c.r, c.c[0] + c.r, c.c[1] + c.r] : [Math.min(...c.poly.map(p => p[0])), Math.min(...c.poly.map(p => p[1])), Math.max(...c.poly.map(p => p[0])), Math.max(...c.poly.map(p => p[1]))]; if (c.poly) c.poly = c.poly.slice();
       for (let x = Math.floor((b[0] - 1) / 6); x <= Math.floor((b[2] + 1) / 6); x++) for (let y = Math.floor((b[1] - 1) / 6); y <= Math.floor((b[3] + 1) / 6); y++) { const k = x + ',' + y; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(c); } }
@@ -13,8 +13,17 @@ export class Player {
     addEventListener('keydown', e => { if (typing(e)) return; this.keys[e.code] = true; if (/^(Arrow|Space)/.test(e.code) && this.active) e.preventDefault(); }); addEventListener('keyup', e => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; });
     const look = (dx, dy, k) => { this.yaw -= dx * k; this.pitch = clamp(this.pitch - dy * k, -1.5, 1.5); };
     document.addEventListener('mousemove', e => { if (document.pointerLockElement === dom) look(e.movementX, e.movementY, .0021); });
-    let last = null; dom.addEventListener('pointerdown', e => { if (document.pointerLockElement !== dom) { last = [e.clientX, e.clientY]; dom.setPointerCapture?.(e.pointerId); } });
-    dom.addEventListener('pointermove', e => { if (last && document.pointerLockElement !== dom) { look(e.clientX - last[0], e.clientY - last[1], .0042); last = [e.clientX, e.clientY]; } }); for (const n of ['pointerup', 'pointercancel']) dom.addEventListener(n, () => { last = null; });
+    let last = null, id = null;   // only the first finger looks, so a second one on the canvas cannot make the view jump
+    dom.addEventListener('pointerdown', e => { if (document.pointerLockElement !== dom && !last) { last = [e.clientX, e.clientY]; id = e.pointerId; dom.setPointerCapture?.(e.pointerId); } });
+    dom.addEventListener('pointermove', e => { if (last && e.pointerId === id && document.pointerLockElement !== dom) { look(e.clientX - last[0], e.clientY - last[1], .0042); last = [e.clientX, e.clientY]; } }); for (const n of ['pointerup', 'pointercancel']) dom.addEventListener(n, e => { if (e.pointerId === id) last = null; });
+  }
+  /** Touch control: while a finger is on `el`, hold the key codes that `pick(x, y)` returns for its position (0..1 across and down). */
+  touch(el, pick) {
+    const held = new Map(), set = (e, codes) => { const old = held.get(e.pointerId) || []; if (codes) held.set(e.pointerId, codes); else held.delete(e.pointerId);
+      const now = [...held.values()].flat(); for (const c of old) if (!now.includes(c)) this.keys[c] = false; for (const c of now) this.keys[c] = true; el.dataset.held = now.join(' '); };
+    const at = e => { const r = el.getBoundingClientRect(); set(e, pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); at(e); }); el.addEventListener('pointermove', e => { if (held.has(e.pointerId)) at(e); });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (held.has(e.pointerId)) set(e, null); }); el.addEventListener('contextmenu', e => e.preventDefault());
   }
   get active() { return this.started; }
   /** Heading is a compass bearing in degrees; pitch in degrees. */
@@ -29,7 +38,7 @@ export class Player {
       if (!hit) return; }
   }
   update(dt) {
-    const k = this.keys, f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0), s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), run = k.ShiftLeft || k.ShiftRight, sp = this.fly ? (run ? 45 : 14) : run ? 5.6 : 2.6;
+    const k = this.keys, f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0), s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), run = this.run || k.ShiftLeft || k.ShiftRight, sp = this.fly ? (run ? 45 : 14) : run ? 5.6 : 2.6;
     const want = new THREE.Vector3(s, 0, -f); if (want.lengthSq()) want.normalize(); if (this.fly) want.applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); else want.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw); if (this.fly) want.y += (k.KeyE || k.Space ? 1 : 0) - (k.KeyQ ? 1 : 0);
     this.vel.lerp(want.multiplyScalar(sp), 1 - Math.exp(-dt * 9)); const steps = Math.max(1, Math.ceil(this.vel.length() * dt / .2));   // sub-step so sprinting cannot tunnel through a wall
     for (let i = 0; i < steps; i++) { this.pos.addScaledVector(this.vel, dt / steps); if (!this.fly) this.collide(); }

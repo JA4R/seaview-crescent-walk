@@ -49,20 +49,25 @@ async function start() {
   const layout = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, Q = QUALITY[q], d = Math.min(devicePixelRatio || 1, Q.dpr); camera.aspect = w / h; camera.fov = camera.aspect < 1.2 ? Math.min(82, fov * 1.2) : fov; camera.updateProjectionMatrix(); pipe.samples = Q.samples; pipe.ao = Q.ao; pipe.bloom = Q.bloom; renderer.setPixelRatio(1); pipe.resize(Math.round(w * d), Math.round(h * d)); csm.updateFrustums(); };
   const setQuality = v => { q = v; const s = QUALITY[v].shadow; csm.shadowMapSize = s; csm.lights.forEach(l => { l.shadow.mapSize.set(s, s); l.shadow.map?.dispose(); l.shadow.map = null; }); pipe.scale = 1; layout(); $('quality').value = v; };
   const setView = id => { const v = VIEWS[id]; fov = v.fov; player.place(...v.at, !!v.fly); layout(); showFly(); };
-  const showFly = () => { $('fly').setAttribute('aria-pressed', player.fly); };
+  const showFly = () => { $('fly').setAttribute('aria-pressed', player.fly); document.body.classList.toggle('flying', player.fly); };
   const toggleFly = () => { player.fly = !player.fly; if (!player.fly) { player.pos.y = player.eye; player.collide(); } showFly(); };
   const MODES = ['Final image', 'Clay', 'Ambient occlusion', 'Depth', 'Wireframe']; const setMode = m => { pipe.mode = m; $('mode').value = m; };
   const frame = () => { U.uTime.value = clock; player.sync(); csm.update();
     if (TIMES[time].lamp) { const c = camera.position; lamps.map(p => [(p[0] - c.x) ** 2 + (p[2] - c.z) ** 2, p]).sort((a, b) => a[0] - b[0]).slice(0, points.length).forEach(([, p], i) => { points[i].position.set(...p); points[i].intensity = 55; }); }
     renderer.info.reset(); pipe.render(); };
   let clock = 3, last = 0, avg = 16, since = 0;
-  setTime('afternoon'); setQuality(q); setView('avenue');
+  setTime('afternoon'); setQuality(q); setView('gate');
   // ---- interface ----
   $('views').innerHTML = Object.entries(VIEWS).map(([id, v], i) => `<button data-view="${id}"><kbd>${i + 1}</kbd>${v.label}</button>`).join(''); $('times').innerHTML = Object.entries(TIMES).map(([id, t]) => `<button data-time="${id}" aria-pressed="${id === time}">${t.label}</button>`).join(''); $('mode').innerHTML = MODES.map((m, i) => `<option value="${i}">${m}</option>`).join('');
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.view) setView(b.dataset.view); if (b.dataset.time) setTime(b.dataset.time); b.blur(); });
   $('mode').onchange = e => { setMode(+e.target.value); e.target.blur(); }; $('quality').onchange = e => { setQuality(e.target.value); e.target.blur(); }; $('fly').onclick = toggleFly;
-  const grab = () => { player.started = true; document.body.classList.add('walking'); try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { /* sandbox refused: dragging still looks around */ } };
-  $('go').onclick = grab; canvas.addEventListener('click', () => { if (player.started && document.pointerLockElement !== canvas && matchMedia('(pointer:fine)').matches) grab(); }); $('menu').onclick = () => { document.body.classList.toggle('walking'); }; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) document.body.classList.remove('walking'); });
+  // On-screen controls follow the last pointer used, so a laptop with a touch screen gets whichever suits
+  let touch = false; const setRun = on => { player.run = on; $('run').setAttribute('aria-pressed', on); }, setTouch = on => { touch = on; document.body.classList.toggle('touch', on); if (!on) setRun(false); };
+  setTouch(matchMedia('(pointer:coarse)').matches); addEventListener('pointerdown', e => { const on = e.pointerType === 'touch'; if (on !== touch) setTouch(on); }, true);
+  // The pad is a 3 x 3 grid: edges are W A S D, corners press two keys for diagonals, and the centre is neutral
+  player.touch($('pad'), (x, y) => [y < 1 / 3 ? 'KeyW' : y > 2 / 3 ? 'KeyS' : '', x < 1 / 3 ? 'KeyA' : x > 2 / 3 ? 'KeyD' : ''].filter(Boolean)); player.touch($('up'), () => ['KeyE']); player.touch($('down'), () => ['KeyQ']); $('run').onclick = () => setRun(!player.run);
+  const grab = () => { player.started = true; document.body.classList.add('walking'); if (touch) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { /* sandbox refused: dragging still looks around */ } };
+  $('go').onclick = grab; canvas.addEventListener('click', () => { if (player.started && !touch && document.pointerLockElement !== canvas && matchMedia('(pointer:fine)').matches) grab(); }); $('menu').onclick = () => { document.body.classList.toggle('walking'); }; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) document.body.classList.remove('walking'); });
   addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const n = +e.key; const ids = Object.keys(VIEWS); if (n >= 1 && n <= ids.length) setView(ids[n - 1]); if (e.code === 'KeyF') toggleFly(); if (e.code === 'KeyT') { const k = Object.keys(TIMES); setTime(k[(k.indexOf(time) + 1) % k.length]); } if (e.code === 'KeyM') setMode((pipe.mode + 1) % MODES.length); });
   new ResizeObserver(() => { if (!TEST) layout(); }).observe(canvas);
   if (TEST) { window.__sv = { THREE, scene, camera, player, renderer, pipe, setView, setTime, setQuality, setMode, layout, towers, plants, colliders, site, frame: t => { clock = t ?? clock; frame(); }, fov: f => { fov = f; layout(); } }; $('load').remove(); window.__ready = true; return; }
